@@ -371,7 +371,7 @@ $('px').onclick=()=>$('symb').click();
 // GitHub 同步：權杖只存在這台裝置，不寫進程式
 const GH='gridnote-gh';
 function conf(ask){let c={};try{c=JSON.parse(localStorage.getItem(GH))||{}}catch(e){}
- if(ask||!c.repo||!c.token){const repo=prompt('私人倉庫（帳號/倉庫名）',c.repo||'idk1531/B5note-data');if(!repo)return null;
+ if(ask||!c.repo||!c.token){const repo=prompt('私人倉庫（帳號/倉庫名）',c.repo||'idk1531/B5note_data');if(!repo)return null;
   const token=prompt('貼上這台裝置要用的權杖（token）','');if(!token&&!c.token)return null;
   c={repo:repo.trim(),token:(token||c.token).trim(),sha:repo.trim()===c.repo?c.sha:null};localStorage.setItem(GH,JSON.stringify(c))}
  return c}
