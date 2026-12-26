@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>黑底格線筆記</title>
+<meta name="claude:search" content="B5 黑底 7 mm 方格筆記編輯器。可在格子裡打字、用六種字色、分頁，像手寫活頁筆記。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{margin:0;background:#1b1e22;color:#d5d9dd;font:14px system-ui,"Noto Sans TC",sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0);z-index:2;background:#1b1e22;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;padding:8px}
+button{background:#2a2f35;color:inherit;border:1px solid #3d444c;border-radius:4px;padding:6px 10px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{outline:2px solid #fff;outline-offset:1px}
+.sw{width:30px;height:30px;padding:0;border-radius:50%}
+#wrap{position:relative;width:min(96vw,760px,max(360px,calc((100vh - 130px)*.687)));margin:0 auto 8px}
+nav{display:flex;gap:12px;justify-content:center;align-items:center;margin-bottom:16px;color:#8d959d}
+nav button{font-size:20px;line-height:1;min-width:44px}
+details{position:relative}summary{list-style:none;background:#2a2f35;border:1px solid #3d444c;border-radius:4px;padding:6px 10px;cursor:pointer}summary::-webkit-details-marker{display:none}
+details>div{position:absolute;right:0;top:calc(100% + 4px);z-index:3;display:grid;gap:4px;background:#22262b;border:1px solid #3d444c;border-radius:6px;padding:6px;white-space:nowrap}
+details p{width:min(260px,70vw);white-space:normal;text-align:left;margin:4px}
+#float{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:4px;white-space:nowrap}#float[hidden]{display:none}
+.touch{display:none}@media(pointer:coarse){.touch{display:inline-block}}
+#pg,#print>svg{display:block;width:100%;aspect-ratio:182/265;touch-action:pan-y;cursor:text;user-select:none}
+svg text{font-family:"LXGW WenKai TC","Noto Sans TC",sans-serif;text-anchor:middle;dominant-baseline:central}
+#ime{position:absolute;border:0;padding:0;margin:0;outline:0;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:transparent;white-space:pre;font-size:16px;width:2em;height:1.4em}
+#ime.on{background:#0c0c0c;color:#fff;width:14em;text-decoration:underline}
+#print{display:none}
+p{text-align:center;color:#8d959d;margin:0 12px 16px}
+/* 外觀：筆架與活頁紙疊 */
+header{border-bottom:1px solid #30363d;gap:4px 8px}
+header button,summary{background:transparent;border-color:transparent}
+header button:hover,summary:hover,details[open]>summary{background:#2a2f35;border-color:#3d444c}
+header button[aria-pressed=true]{outline:0;background:#323941;border-color:#6b7682}
+#colors{display:inline-flex;gap:8px;padding:4px 12px 0;border-bottom:4px solid #49525c;border-radius:0 0 4px 4px;margin-right:8px}
+header .sw,header .sw:hover{width:16px;height:40px;border:0;border-radius:8px 8px 2px 2px;transform:translateY(5px);transition:transform .15s;box-shadow:inset 0 -14px 0 #0005,inset 0 7px 0 #fff4}
+header .sw[aria-pressed=true]{transform:translateY(-2px);outline:1px solid #fff;outline-offset:2px}
+#wrap{margin-top:14px;margin-bottom:18px}
+#pg{border-radius:4px;box-shadow:3px 3px 0 #16191c,4px 4px 0 #454e58,7px 7px 0 #16191c,8px 8px 0 #39414a,0 16px 40px #0009}
+#float{background:#22262b;border:1px solid #6b7682;border-radius:20px;padding:3px;box-shadow:0 6px 18px #000a}#float button{border:0;border-radius:16px}
+#num{min-width:8em;text-align:center;font-variant-numeric:tabular-nums}nav button{border-radius:50%;height:44px}
+button:focus-visible,summary:focus-visible{outline:2px solid #4aa8ff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){header .sw{transition:none}}
+@page{size:182mm 257mm;margin:0}
+@media print{:root{padding:0}body{background:#0c0c0c}header,#wrap,nav{display:none}#print{display:block}#print>svg{width:182mm;height:257mm;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+#head{display:flex;gap:6px;justify-content:center;margin-bottom:6px}#head input{background:#0c0c0c;color:#fff;border:1px solid #3d444c;border-radius:4px;padding:4px 8px;font:inherit}
+#spread{display:flex;justify-content:center;align-items:flex-start;gap:4px}#spread #wrap{margin:0 0 8px}#other{display:none}
+#spread.two #wrap,#spread.two #other{width:min(48vw,760px,max(360px,calc((100vh - 170px)*.687)))}#spread.two #other{display:block;opacity:.75;cursor:pointer}
+#panel{position:fixed;inset:0;z-index:5;overflow:auto;background:#1b1e22;padding:16px}
+#panel .items{display:grid;gap:12px;max-width:900px;margin:12px auto}#panel.grid .items{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+#panel .item{display:flex;flex-direction:column;gap:4px}#panel .item>button{text-align:left}#panel .item div{display:flex;gap:4px}
+@media print{#head,#spread,#panel,#pal{display:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&display=swap">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1b1e22"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="B5note">
+</head><body>
+<header>
+<button id="home">知識系統</button><button id="syn">同步</button><span id="st"></span>
+<span id="colors"></span>
+<button id="pen">塗色</button><button id="era" hidden>橡皮擦</button><button id="half">英數占半格</button><button id="sel" class="touch">拖曳選取</button><button id="paste" class="touch">貼上</button>
+<button id="symb">符號</button><button id="two">雙頁</button><button id="toc">目錄</button>
+<button id="undo">復原</button><button id="imp">匯入</button>
+<details><summary>匯出</summary><div><button id="shot">拷貝圖片</button><button id="data">拷貝頁面資料</button></div></details>
+<details><summary>更多</summary><div><button id="cfg">同步設定</button><button id="del">刪除本頁</button></div></details>
+<details><summary aria-label="使用說明">？</summary><div><p>點格子打字，方向鍵移動。拖曳選取後可改色、複製、剪下或刪除。選取文字後直接打字即可取代。打完 $公式$ 的第二個 $ 會轉成 LaTeX。內容只存在這台裝置的瀏覽器。存 PDF 請用瀏覽器的列印功能。按「塗色」後，點或沿著格線拖曳即可描線，橡皮擦用同樣方式擦掉；再按一次「塗色」回到打字。匯入鍵可貼上長文、LaTeX 或頁面資料。</p></div></details>
+</header>
+<div id="box" hidden style="width:min(92vw,740px);margin:0 auto 10px">
+<textarea id="src" rows="8" aria-label="要匯入的文字" placeholder="貼上文字或選文字檔。行內公式 $E=mc^2$，獨立公式 $$\int_0^1 x^2\,dx$$" style="box-sizing:border-box;width:100%;background:#0c0c0c;color:#fff;border:1px solid #3d444c;font:16px system-ui"></textarea>
+<input type="file" id="file" accept=".txt,.md,.tex,.json,text/plain,text/markdown">
+<button id="ok">匯入到游標位置</button> <span id="msg"></span>
+</div>
+<div id="head"><input id="ht" placeholder="章節名稱" aria-label="章節名稱"><input id="hd" type="date" aria-label="日期"></div>
+<div id="spread"><svg id="other" viewBox="0 -8 182 265"></svg><div id="wrap"><svg id="pg" viewBox="0 -8 182 265"></svg><textarea id="ime" aria-label="在格子中打字" autocomplete="off" spellcheck="false"></textarea><div id="float" hidden><button id="copy">複製</button><button id="cut">剪下</button></div></div>
+</div>
+<div id="panel" hidden></div>
+<nav><button id="prev" aria-label="上一頁">‹</button><span id="num"></span><button id="next" aria-label="下一頁">›</button></nav>
+<div id="print"></div>
+<script>window.MathJax={svg:{fontCache:"none"},startup:{typeset:false}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
+<script>
+const COLORS=[['白','#ffffff'],['淺亮金','#ffe59a'],['亮藍','#4aa8ff'],['亮青','#3ff2e2'],['亮紫','#c99bff'],['淺灰','#b9bfc5']];
+const KEY='gridnote-v1',$=id=>document.getElementById(id),svg=$('pg'),ime=$('ime');
+let S={pages:[{}],p:0,color:'#ffffff',half:true};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.pages)S=d}catch(e){}
+S.ins=true;S.paint=S.erase=false;S.pc=S.pc||COLORS[1][1];
+let cur={r:2,c:0},anchor=null,drag=false,composing=false,hist=[],armed=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const snap=()=>{hist.push(JSON.stringify([S.pages,S.p,S.heads]));if(hist.length>200)hist.shift()};
+const page=()=>S.pages[S.p];
+const left=i=>i%2?0:14;
+const wide=ch=>/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6…—]|\p{Extended_Pictographic}/u.test(ch);
+const esc=s=>s.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+// 列 0–35，欄以半格為單位 0–47
+function grid(i){const L=left(i);let d='';
+ for(let k=0;k<=24;k++)d+=`M${L+k*7} 2.5V254.5`;
+ for(let k=0;k<=36;k++)d+=`M${L} ${2.5+k*7}H${L+168}`;
+ const a=Math.max(L,.09),b=Math.min(L+168,181.91);
+ return `<rect width="182" height="257" fill="#0c0c0c"/><path d="${d}" stroke="#2b3945" stroke-width=".176" fill="none"/><rect x="${a}" y="2.5" width="${b-a}" height="252" stroke="#5b7186" stroke-width=".176" fill="none"/>${painted(i)}${holes(i)}`}
+function painted(i){const L=left(i);return Object.entries(S.heads?.[i]?.l||{}).map(([k,c])=>{const[d,x,y]=k.split(',');return `<path d="M${L+x*7} ${2.5+y*7}${d==='h'?'h7':'v7'}" stroke="${c}" stroke-width=".176" stroke-linecap="round" fill="none"/>`}).join('')}
+// 26 孔，孔距 9.5 mm，第 9、18 孔較大
+function holes(i){const x=i%2?176:6;let s='';for(let n=1;n<=26;n++)s+=`<circle cx="${x}" cy="${9.75+(n-1)*9.5}" r="${n===9||n===18?4:2.5}" fill="#1b1e22" stroke="#5b7186" stroke-width=".25"/>`;return s}
+const cache={};
+function math(tex,d){const k=d+tex;if(cache[k])return cache[k];
+ try{const e=MathJax.tex2svg(tex,{display:!!d}).querySelector('svg'),vb=e.getAttribute('viewBox').split(' ').map(Number);
+  let mw=vb[2]*.0046,mh=vb[3]*.0046;const f=Math.min(1,168/mw,250/mh);mw*=f;mh*=f;
+  return cache[k]={vb:vb.join(' '),in:e.innerHTML,mw,mh,w:Math.max(1,Math.ceil(mw/3.5)),h:Math.max(1,Math.ceil(mh/7-.15))}}catch(e){return null}}
+function texts(i){const L=left(i);return Object.entries(S.pages[i]).map(([k,v])=>{const[r,c]=k.split(',').map(Number),x=L+c*3.5,m=v.tex!=null&&math(v.tex,v.d);
+ if(m)return `<svg x="${x+(v.w*3.5-m.mw)/2}" y="${2.5+r*7+(v.h*7-m.mh)/2}" width="${m.mw}" height="${m.mh}" viewBox="${m.vb}" overflow="visible" color="${v.c}">${m.in}</svg>`;
+ // 公式拆出的單字用同一套數學字型、同一大小，並對齊基線
+ const g=(v.tx||v.f||v.i||/[≠∅×→ℝℕℤℚℂ∈≥≤]/.test(v.ch))&&math(v.tx||TEX[v.ch]||v.ch,false);
+ if(g){const b=g.vb.split(' ').map(Number),z=.006;return `<svg x="${x+v.w*1.75-b[2]*z/2}" y="${8+r*7+b[1]*z}" width="${b[2]*z}" height="${b[3]*z}" viewBox="${g.vb}" overflow="visible" color="${v.c}">${g.in}</svg>`}
+ return `<text x="${x+v.w*1.75}" y="${6+r*7}" font-size="5.4" font-style="${v.i?'italic':'normal'}" fill="${v.c}">${esc(v.ch)}</text>`}).join('')}
+const range=()=>{if(!anchor)return anchor;const[a,b]=[anchor,cur].sort((x,y)=>x.r-y.r||x.c-y.c);return{r0:a.r,c0:a.c,r1:b.r,c1:b.c}};
+const inSel=(g,r,c)=>(r>g.r0||r===g.r0&&c>=g.c0)&&(r<g.r1||r===g.r1&&c<=g.c1);
+const pos=k=>k.split(',').map(Number);
+const entries=(p=page())=>Object.entries(p).map(([k,v])=>{const[r,c]=pos(k);return{r,c,v}}).sort((a,b)=>a.r-b.r||a.c-b.c);
+const selected=()=>{const g=range();return g?Object.keys(page()).filter(k=>inSel(g,...pos(k))):[]};
+const today=()=>new Date().toLocaleDateString('sv');S.heads=S.heads||[];
+function head(i){return S.heads[i]||(S.heads[i]={t:i?head(i-1).t:'',d:today()})}
+const sync=()=>S.pages.forEach((_,i)=>head(i));
+function header(i){const h=head(i),L=left(i),t=(x,a,v,an)=>`<text x="${x}" y="-3.5" font-size="4" data-a="${a}" style="text-anchor:${an}" fill="#b9bfc5">${esc(String(v))}</text>`;
+ return `<rect y="-8" width="182" height="8" fill="#0c0c0c"/>`+t(L+1,'left',h.t,'start')+t(L+148,'right',h.d,'end')+t(L+167,'right',i+1,'end')}
+const sheet=i=>header(i)+grid(i)+texts(i);
+function spread(){const two=S.two&&innerWidth>=900,j=S.p%2?S.p+1:S.p-1,o=$('other');
+ $('spread').className=two?'two':'';$('two').setAttribute('aria-pressed',!!S.two);
+ o.style.order=j>S.p?2:-1;o.style.visibility=S.pages[j]?'visible':'hidden';o.innerHTML=two&&S.pages[j]?sheet(j):'';
+ const h=head(S.p);for(const[id,v]of[['ht',h.t],['hd',h.d]])if(document.activeElement!==$(id))$(id).value=v}
+function draw(){spread();const L=left(S.p),g=range();
+ let mark='';
+ if(g)for(let r=g.r0;r<=g.r1;r++){const a=r===g.r0?g.c0:0,b=r===g.r1?g.c1:47;mark+=`<rect x="${L+a*3.5}" y="${2.5+r*7}" width="${(b-a+1)*3.5}" height="7" fill="#fff" opacity=".16"/>`}
+ const x=L+Math.min(cur.c,S.half?47:46)*3.5;
+ if(!S.paint)mark+=S.ins?`<rect x="${x}" y="${3.2+cur.r*7}" width=".6" height="5.6" fill="${S.color}"/>`:`<rect x="${x}" y="${8.7+cur.r*7}" width="${S.half?3.5:7}" height=".7" fill="${S.color}"/>`;
+ svg.innerHTML=header(S.p)+grid(S.p)+mark+texts(S.p);
+ $('num').textContent=` ${S.p+1} / ${S.pages.length}（${S.p%2?'背面':'正面'}） `;
+ $('half').setAttribute('aria-pressed',S.half);$('sel').setAttribute('aria-pressed',!!S.pick);
+ svg.style.touchAction=S.pick||S.paint?'none':'pan-y';
+ $('pen').setAttribute('aria-pressed',S.paint);$('era').hidden=!S.paint;$('era').setAttribute('aria-pressed',S.erase);
+ [...$('colors').children].forEach((b,i)=>{b.setAttribute('aria-pressed',S.paint?!S.erase&&COLORS[i][1]===S.pc:COLORS[i][1]===S.color);b.style.display=S.paint&&!i?'none':''});
+ const k=svg.clientWidth/182;ime.style.left=(L+cur.c*3.5)*k+'px';ime.style.top=(10.5+cur.r*7)*k+'px';
+ const g2=range(),f=$('float');f.hidden=!g2;if(g2){const up=(10.5+g2.r0*7)*k-40;f.style.top=(up>0?up:(17.5+g2.r1*7)*k+4)+'px'}
+ clearTimeout(timer);timer=setTimeout(fill,400)}
+let timer;
+// 找出蓋住某一格的字（公式可能佔多列）
+function at(r,c){const e=entries().find(e=>r>=e.r&&r<e.r+(e.v.h||1)&&c>=e.c&&c<e.c+e.v.w);return e||null}
+const rowH=(p,r)=>Math.max(1,...entries(S.pages[p]).filter(e=>e.r===r).map(e=>e.v.h||1));
+// 把一個字放到游標處，放不下就換列、換頁
+function fit(q,w,h){if(q.c+w>48){q.r+=rowH(q.p,q.r);q.c=0}
+ if(q.r+h>36){q.p++;q.r=0;q.c=0}
+ while(!S.pages[q.p])S.pages.push({})}
+const abs=(p,r,c)=>p*1728+r*48+c;
+// 取下游標之後的字，稍後接回
+function takeTail(){const from=abs(S.p,cur.r,cur.c),out=[];
+ for(let p=S.p;p<S.pages.length;p++)for(const e of entries(S.pages[p])){const a=abs(p,e.r,e.c);if(a>=from){out.push({a,v:e.v});delete S.pages[p][e.r+','+e.c]}}
+ return out}
+// 接回：沒寫字的格子不動，只有被蓋到的字才往後推
+function putTail(tail,shift){let end=abs(S.p,cur.r,cur.c);
+ for(const{a,v}of tail){const t=Math.max(a,end),q={p:Math.floor(t/1728),r:Math.floor(t%1728/48),c:t%48};
+  while(!S.pages[q.p])S.pages.push({});fit(q,v.w,v.h||1);S.pages[q.p][q.r+','+q.c]=v;end=abs(q.p,q.r,q.c)+v.w}}
+function newline(){const q={p:S.p,r:cur.r+rowH(S.p,cur.r),c:0};fit(q,1,1);S.p=q.p;cur={r:q.r,c:0}}
+function tokens(str){return str.replace(/(?<=[\u3000-\u9fff\uff00-\uffef]) +(?=\$)|(?<=\$) +(?=[\u3000-\u9fff\uff00-\uffef])/g,'').replace(/\r/g,'').replace(/\t/g,'    ').match(/\$\$[\s\S]+?\$\$|(?<!\\)\$(?![\s$])(?:\\.|[^$\n\\])+?(?<!\s)\$(?!\d)|\n|[\s\S]/gu)||[]}
+// 簡單的行內公式改成一般符號，一字一格；分數、根號、上下標仍整塊排版
+const SYM={neq:'≠',ne:'≠',varnothing:'∅',emptyset:'∅',times:'×',to:'→',rightarrow:'→',Rightarrow:'⇒',iff:'⇔',in:'∈',notin:'∉',ge:'≥',geq:'≥',le:'≤',leq:'≤',cdot:'·',pm:'±',infty:'∞',forall:'∀',exists:'∃',subset:'⊂',subseteq:'⊆',cup:'∪',cap:'∩',alpha:'α',beta:'β',delta:'δ',epsilon:'ε',varepsilon:'ε',pi:'π',R:'ℝ',N:'ℕ',Z:'ℤ',Q:'ℚ',C:'ℂ'};
+const TEX={'−':'-','{':'\\{','}':'\\}'};
+for(const[k,v]of Object.entries(SYM))TEX[v]=k.length>1?'\\'+k:'\\mathbb{'+k+'}';
+function expand(t){if(t.length<3||t[0]!=='$'||t[1]==='$')return[t];let ok=true;
+ const u=t.slice(1,-1).replace(/\\mathbb\s*\{([RNZQC])\}/g,(m,k)=>SYM[k]).replace(/\\([{}])|\\([a-zA-Z]+)|([{}^_\\&])/g,(m,brace,name,bad)=>{if(brace)return brace==='{'?'\u0001':'\u0002';if(name&&name.length>1&&SYM[name])return SYM[name];ok=false;return''});
+ return ok?[...u.replace(/\s/g,'').replace(/\u0001/g,'{').replace(/\u0002/g,'}').replace(/-/g,'−')].map(ch=>'\0'+ch):[t]}
+function lay(list,colors){let n=0;
+ for(let t of list.flatMap(expand)){const one=t.length>1&&t[0]==='\0';if(one)t=t.slice(1);
+  if(t==='\n'){newline();continue}
+  const d=t.length>4&&t.startsWith('$$'),tex=d?t.slice(2,-2):t.length>2&&t[0]==='$'?t.slice(1,-1):null,m=tex!=null&&window.MathJax&&MathJax.tex2svg&&math(tex,d);
+  if(tex!=null&&!m){lay([...t],colors);continue}
+  const w=m?m.w:one&&/^[a-ln-vx-z0-9(),:{}.]$/.test(t)?1:one||!S.half||wide(t)?2:1,h=m?m.h:1,src=colors&&colors[n++],color=src?src.c:S.color;
+  if(d&&m&&cur.c>0)newline();
+  const q={p:S.p,r:cur.r,c:d&&m?Math.floor((48-w)/2):cur.c};fit(q,w,h);S.p=q.p;
+  if(!S.ins)for(const e of entries())if(e.r<q.r+h&&e.r+(e.v.h||1)>q.r&&e.c<q.c+w&&e.c+e.v.w>q.c)delete page()[e.r+','+e.c];
+  page()[q.r+','+q.c]=m?{ch:t,tex,d,c:color,w,h}:{ch:t,c:color,w,i:src&&src.i||one&&/[a-z]/i.test(t)?1:0,f:src&&src.f||one?1:0};
+  cur={r:q.r,c:q.c+w};
+  if(d&&m)newline()}
+ if(cur.c>47)newline()}
+// 寫滿的列且下一列從最左格開始＝同一段自動換行；否則視為換過行
+const full=r=>entries().some(e=>e.r===r&&e.c+e.v.w>=47);
+const wraps=r=>full(r)&&entries().some(e=>e.r===r+1&&e.c===0&&(e.v.h||1)===1);
+const chain=r=>{while(wraps(r))r++;return r};
+function pull(r,c,n,last){const rest=entries().filter(e=>e.r<=last&&e.r*48+e.c>=r*48+c);
+ rest.forEach(e=>delete page()[e.r+','+e.c]);let end=r*48+c;
+ for(const e of rest){let t=Math.max(e.r*48+e.c-n,end);if(t%48+e.v.w>48)t+=48-t%48;page()[Math.floor(t/48)+','+t%48]=e.v;end=t+e.v.w}}
+function dropSel(close=S.ins){if(!anchor)return;const g=range(),last=chain(g.r1);selected().forEach(k=>delete page()[k]);anchor=null;cur={r:g.r0,c:g.c0};
+ if(close)pull(g.r0,g.c0,(g.r1-g.r0)*48+g.c1+1-g.c0,last)}
+function type(str,colors){if(!str)return;snap();dropSel();
+ const tail=S.ins?takeTail():[],from=abs(S.p,cur.r,cur.c);
+ lay(tokens(str),colors);
+ if(S.ins)putTail(tail,abs(S.p,cur.r,cur.c)-from);
+ if(str==='$')inline();
+ save();draw()}
+// 在格子裡打完第二個 $ 時轉成公式
+function inline(){const row=entries().filter(e=>e.r===cur.r&&e.c<cur.c);let t='',map=[],end=null;
+ for(const e of row){if(end!==null)for(let i=end;i<e.c;i++){t+=' ';map.push(i)}for(const ch of e.v.ch){t+=ch;map.push(e.c)}end=e.c+e.v.w}
+ const m=t.match(/(?<![\\$])\$(?![\s$])[^$]*[^\s$]\$$/);if(!m||end!==cur.c)return;
+ const start=map[m.index],stop=cur.c;cur.c=start;const tail=takeTail();
+ for(let i=tail.length-1;i>=0;i--)if(tail[i].a<abs(S.p,cur.r,stop))tail.splice(i,1);
+ const from=abs(S.p,cur.r,stop);lay([m[0]]);putTail(tail,abs(S.p,cur.r,cur.c)-from)}
+function erase(back){snap();
+ if(anchor){dropSel(true);save();draw();return}
+ if(back){
+  if(cur.c===0&&cur.r>0&&wraps(cur.r-1))cur={r:cur.r-1,c:48};
+  if(cur.c===0){if(cur.r>0){const prev=entries().filter(e=>e.r<cur.r).pop(),r=prev&&prev.r+(prev.v.h||1)>=cur.r?prev.r:cur.r-1,
+     end=Math.max(0,...entries().filter(e=>e.r===r).map(e=>e.c+e.v.w)),mine=entries().filter(e=>e.r===cur.r),up=cur.r-r;
+    if(end+Math.max(0,...mine.map(e=>e.c+e.v.w))<=48){const rest=entries().filter(e=>e.r>=cur.r);rest.forEach(e=>delete page()[e.r+','+e.c]);
+     rest.forEach(e=>page()[(e.r-up)+','+(e.r===cur.r?e.c+end:e.c)]=e.v)}
+    cur={r,c:Math.min(47,end)}}
+   save();draw();return}
+  cur.c--}
+ const e=at(cur.r,cur.c),last=chain(cur.r);let n=S.half?1:2;
+ if(e){delete page()[e.r+','+e.c];n=e.v.w;if(back||e.r===cur.r)cur={r:e.r,c:e.c}}
+ pull(cur.r,cur.c,n,Math.max(last,cur.r));
+ save();draw()}
+function enter(){snap();dropSel();
+ if(S.ins){const r0=cur.r,h=rowH(S.p,r0),from=r0*48+cur.c,last=chain(r0),rest=entries().filter(e=>e.r*48+e.c>=from||e.r>r0);
+  rest.forEach(e=>delete page()[e.r+','+e.c]);
+  // 同一段的後半整段接在一起，從下一列最左格重排
+  const base=(r0+h)*48,para=rest.filter(e=>e.r<=last);let end=base,bottom=r0;
+  for(const e of para){let t=Math.max(base+e.r*48+e.c-from,end);if(t%48+e.v.w>48)t+=48-t%48;end=t+e.v.w;
+   e.r=Math.floor(t/48);e.c=t%48;bottom=Math.max(bottom,e.r+(e.v.h||1)-1)}
+  // 後面的段落只在需要多占列時下移
+  const down=para.length?Math.max(0,bottom-last):h,over=[];
+  for(const e of rest){if(!para.includes(e))e.r+=down;
+   if(e.r+(e.v.h||1)>36)over.push(e.v);else page()[e.r+','+e.c]=e.v}
+  if(over.length){const keep={p:S.p,cur:{...cur}};S.p++;if(!S.pages[S.p])S.pages.push({});cur={r:0,c:0};
+   const tail=takeTail();let c=0;const moved=over.map(v=>{const o={a:abs(S.p,0,c),v};c+=v.w;return o});
+   putTail(moved.concat(tail),0);S.p=keep.p;cur=keep.cur}}
+ newline();save();draw()}
+function flush(){const v=ime.value;ime.value='';ime.classList.remove('on');type(v)}
+ime.addEventListener('compositionstart',()=>{composing=true;ime.classList.add('on')});
+ime.addEventListener('compositionend',()=>{composing=false;setTimeout(()=>{if(!composing)flush()})});
+ime.addEventListener('input',e=>{if(!composing&&!e.isComposing)flush()});
+ime.addEventListener('keydown',e=>{if(composing||e.isComposing||e.keyCode===229)return;
+ const step=S.half?1:2,m={ArrowLeft:[0,-step],ArrowRight:[0,step],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
+ if(m){e.preventDefault();if(e.shiftKey)anchor=anchor||{...cur};else anchor=null;
+  cur.r=Math.min(35,Math.max(0,cur.r+m[0]));cur.c=Math.min(47,Math.max(0,cur.c+m[1]));draw()}
+ else if(e.key==='Backspace'){e.preventDefault();erase(true)}
+ else if(e.key==='Delete'){e.preventDefault();erase(false)}
+ else if(e.key==='Enter'){e.preventDefault();enter()}
+ else if(e.key==='Tab'){e.preventDefault();cur.c=Math.min(47,cur.c+4);draw()}});
+// 複製、剪下、貼上（本頁內部剪貼簿保留顏色）
+let clip={text:'',colors:[]};
+function grab(){const keys=new Set(selected());if(!keys.size)return false;const g=range(),lines=[],colors=[];
+ for(let r=g.r0;r<=g.r1;r++){let line='',end=r===g.r0?g.c0:0;
+  for(const e of entries())if(e.r===r&&keys.has(r+','+e.c)){const gap=Math.floor((e.c-end)/(S.half?1:2));for(let i=0;i<gap;i++){line+=' ';colors.push(null)}line+=e.v.ch;colors.push(e.v);end=e.c+e.v.w}
+  lines.push(line);if(r<g.r1)colors.push()}
+ clip={text:lines.join('\n'),colors};return true}
+const cutSel=()=>{snap();dropSel(true);save();draw()};
+const paste=t=>type(t,t===clip.text?[...clip.colors]:null);
+for(const ev of['copy','cut'])ime.addEventListener(ev,e=>{if(!grab())return;e.preventDefault();e.clipboardData.setData('text/plain',clip.text);if(ev==='cut')cutSel()});
+ime.addEventListener('paste',e=>{e.preventDefault();paste(e.clipboardData.getData('text/plain').replace(/\r/g,''))});
+const focus=()=>ime.focus({preventScroll:true});
+$('copy').onclick=()=>{if(grab())navigator.clipboard?.writeText(clip.text).catch(()=>{});focus()};
+$('cut').onclick=()=>{if(grab()){navigator.clipboard?.writeText(clip.text).catch(()=>{});cutSel()}focus()};
+$('paste').onclick=async()=>{let t=clip.text;try{t=(await navigator.clipboard.readText()).replace(/\r/g,'')||t}catch(e){}paste(t);focus()};
+function hit(e){const b=svg.getBoundingClientRect(),k=182/b.width,step=S.half?1:2;
+ let c=Math.floor(((e.clientX-b.left)*k-left(S.p))/3.5);c=Math.min(47,Math.max(0,c));c-=c%step;
+ return{r:Math.min(35,Math.max(0,Math.floor(((e.clientY-b.top)*k-10.5)/7))),c}}
+let brush=null;
+const point=e=>{const b=svg.getBoundingClientRect(),k=182/b.width;return{x:((e.clientX-b.left)*k-left(S.p))/7,y:((e.clientY-b.top)*k-10.5)/7}};
+// 拖曳時只認線段中段，經過交點才不會多出小岔線
+function stroke({x,y},tap){const dh=Math.abs(y-Math.round(y)),dv=Math.abs(x-Math.round(x)),h=dh<dv,t=h?x:y,f=t-Math.floor(t);
+ if(!tap&&(Math.min(dh,dv)>.3||f<.2||f>.8))return false;
+ const sx=h?Math.floor(x):Math.round(x),sy=h?Math.round(y):Math.floor(y);
+ if(sx<0||sy<0||sx>(h?23:24)||sy>(h?36:35))return false;
+ const l=head(S.p).l||(head(S.p).l={}),k=(h?'h,':'v,')+sx+','+sy;
+ if(S.erase){if(!(k in l))return false;delete l[k]}else{if(l[k]===S.pc)return false;l[k]=S.pc}
+ return true}
+addEventListener('pointermove',e=>{if(!brush)return;const q=point(e),n=Math.max(1,Math.ceil(Math.hypot(q.x-brush.x,q.y-brush.y)*8));let changed=false;
+ for(let i=1;i<=n;i++)changed=stroke({x:brush.x+(q.x-brush.x)*i/n,y:brush.y+(q.y-brush.y)*i/n})||changed;
+ brush=q;if(changed){save();draw()}});
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,()=>brush=null);
+$('pen').onclick=()=>{S.paint=!S.paint;S.erase=false;anchor=null;ime.blur();draw()};
+$('era').onclick=()=>{S.erase=!S.erase;draw()};
+svg.addEventListener('pointerdown',e=>{e.preventDefault();if(S.paint){snap();brush=point(e);if(stroke(brush,true)){save();draw()}return}cur=hit(e);anchor=null;drag={...cur};draw();focus()});
+addEventListener('pointermove',e=>{if(!drag)return;const h=hit(e);if(h.r!==drag.r||h.c!==drag.c||anchor){anchor=drag;cur={r:h.r,c:h.c+(S.half||h.c<drag.c?0:1)};draw()}});
+addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+function undo(){const h=hist.pop();if(!h)return;[S.pages,S.p,S.heads]=JSON.parse(h);anchor=null;save();draw()}
+COLORS.forEach(([n,c])=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.title=n;b.setAttribute('aria-label',n);
+ b.onclick=()=>{if(S.paint){S.pc=c;S.erase=false;save();draw();return}S.color=c;const sel=selected();if(sel.length){snap();sel.forEach(k=>page()[k].c=c)}save();draw();focus()};$('colors').append(b,' ')});
+$('half').onclick=()=>{S.half=!S.half;if(!S.half)cur.c-=cur.c%2;save();draw()};
+$('sel').onclick=()=>{S.pick=!S.pick;draw()};
+$('undo').onclick=undo;
+const go=p=>{S.p=p;anchor=null;cur={r:2,c:0};save();draw()};
+$('prev').onclick=()=>S.p&&go(S.p-1);
+$('next').onclick=()=>{if(S.p===S.pages.length-1)S.pages.push({});go(S.p+1)};
+$('del').onclick=e=>{const b=e.target;if(!armed){armed=true;b.textContent='再按一次刪除';setTimeout(()=>{armed=false;b.textContent='刪除本頁'},3000);return}
+ armed=false;b.textContent='刪除本頁';snap();sync();S.pages.splice(S.p,1);S.heads.splice(S.p,1);if(!S.pages.length)S.pages=[{}];go(Math.min(S.p,S.pages.length-1))};
+const fill=()=>$('print').innerHTML=S.pages.map((_,i)=>`<svg viewBox="0 -8 182 265">${sheet(i)}</svg>`).join('');
+addEventListener('beforeprint',fill);
+// 舊版整塊寫入的簡單公式，改成一字一格
+(function(){const old=[];S.pages.forEach((pg,p)=>entries(pg).forEach(e=>{if(e.v.tex!=null&&!e.v.d&&expand(e.v.ch)[0]!==e.v.ch)old.push({p,v:e.v})}));
+ if(!old.length)return;snap();const keep={p:S.p,cur:{...cur},color:S.color};
+ for(const{p,v}of old){const k=Object.keys(S.pages[p]).find(k=>S.pages[p][k]===v);if(!k)continue;const[r,c]=pos(k);delete S.pages[p][k];
+  S.p=p;cur={r,c};S.color=v.c;const tail=takeTail();lay([v.ch]);putTail(tail,0)}
+ S.p=keep.p;cur=keep.cur;S.color=keep.color;save()})();
+addEventListener('resize',draw);draw();
+window.MathJax?.startup?.promise?.then(draw);
+// 目前頁畫成 PNG（用畫布寫字，才能保留網頁字型）
+const load=s=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)});
+async function pageImage(){const k=8,cv=document.createElement('canvas'),x=cv.getContext('2d'),box=document.createElement('div');
+ cv.width=182*k;cv.height=265*k;x.scale(k,k);box.innerHTML=`<svg>${header(S.p)}${texts(S.p)}</svg>`;
+ x.drawImage(await load(`<svg xmlns="http://www.w3.org/2000/svg" width="${182*k}" height="${265*k}" viewBox="0 -8 182 265"><rect y="-8" width="182" height="8" fill="#0c0c0c"/>${grid(S.p)}</svg>`),0,0,182,265);
+ x.translate(0,8);
+ await document.fonts?.ready;
+ for(const e of [...box.firstChild.children]){const a=n=>+e.getAttribute(n);
+  if(e.tagName==='text'){x.font=`${e.getAttribute('font-style')||'normal'} ${e.getAttribute('font-size')}px "LXGW WenKai TC","Noto Sans TC",sans-serif`;x.textAlign=e.getAttribute('data-a')||'center';x.textBaseline='middle';x.fillStyle=e.getAttribute('fill');x.fillText(e.textContent,a('x'),a('y'))}
+  else{const px=a('x'),py=a('y'),w=a('width'),h=a('height');e.setAttribute('width',w*k);e.setAttribute('height',h*k);x.drawImage(await load(new XMLSerializer().serializeToString(e)),px,py,w,h)}}
+ return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(),'image/png'))}
+$('shot').onclick=async()=>{const b=$('shot'),img=pageImage(),say=t=>{b.textContent=t;setTimeout(()=>b.textContent='拷貝圖片',2500)};$('out')?.remove();
+ try{await navigator.clipboard.write([new ClipboardItem({'image/png':img})]);say('已拷貝')}
+ catch(e){try{const r=new FileReader();r.onload=()=>{const i=new Image();i.id='out';i.src=r.result;i.alt='本頁圖片';i.style.cssText='display:block;width:min(92vw,740px);margin:0 auto 16px';$('wrap').before(i)};r.readAsDataURL(await img);say('請在下方圖片按右鍵或長按拷貝')}catch(_){say('無法產生圖片')}}};
+// 匯出的頁面資料：照原位置、字色還原成一個新頁
+function restore(t){if(!t.trim().startsWith('{"gridnote"'))return false;
+ try{const data=JSON.parse(t),src=data.page,pg={},ok=COLORS.map(x=>x[1]),l={};
+  for(const[k,c]of Object.entries(data.lines||{}))if(/^[hv],\d+,\d+$/.test(k)&&ok.includes(c))l[k]=c;
+  for(const[k,v]of Object.entries(src)){if(!/^\d+,\d+$/.test(k)||typeof v.ch!=='string')continue;
+   const o={ch:v.ch,c:ok.includes(v.c)?v.c:'#ffffff',w:Math.min(48,Math.max(1,v.w|0))};
+   if(typeof v.tex==='string'){o.tex=v.tex;o.d=!!v.d;o.h=Math.min(36,Math.max(1,v.h|0))}
+   if(typeof v.tx==='string')o.tx=v.tx;if(v.i)o.i=1;if(v.f)o.f=1;pg[k]=o}
+  snap();if(Object.keys(page()).length||Object.keys(head(S.p).l||{}).length){sync();S.pages.splice(S.p+1,0,pg);S.p++;S.heads.splice(S.p,0,{t:'',d:today()})}else S.pages[S.p]=pg;
+  head(S.p).l=l;
+  anchor=null;cur={r:0,c:0};save();return true}
+ catch(e){$('msg').textContent='頁面資料不完整，請重新匯出';return'bad'}}
+$('data').onclick=async()=>{const b=$('data'),t=JSON.stringify({gridnote:1,page:page(),lines:head(S.p).l||{}});
+ try{await navigator.clipboard.writeText(t);b.textContent='已拷貝';setTimeout(()=>b.textContent='拷貝頁面資料',2500)}
+ catch(e){$('box').hidden=false;$('src').value=t;$('src').select();$('msg').textContent='請按 Ctrl/⌘ + C 拷貝這段資料'}};
+addEventListener('click',e=>document.querySelectorAll('details[open]').forEach(d=>{if(!d.contains(e.target))d.open=false}));
+$('two').onclick=()=>{S.two=!S.two;save();draw()};
+$('other').addEventListener('pointerdown',e=>{e.preventDefault();S.p+=S.p%2?1:-1;anchor=null;draw();cur=hit(e);draw();focus()});
+$('ht').oninput=e=>{sync();const old=head(S.p).t,v=e.target.value;for(let i=S.p;i<S.pages.length&&head(i).t===old;i++)head(i).t=v;save();draw()};$('hd').oninput=e=>{head(S.p).d=e.target.value;save();draw()};
+const title=i=>{const l=entries(S.pages[i]),t=l.filter(e=>e.r===l[0].r).map(e=>e.v.ch).join('').replace(/\$/g,'');return [head(i).t,t].filter(Boolean).join('｜')||'空白頁'};
+function panel(grid){const P=$('panel');P.hidden=false;P.className=grid?'grid':'';sync();
+ P.innerHTML='<button data-x>關閉</button> <button data-view>'+(grid?'切換成清單':'切換成縮圖')+'</button><div class="items">'+S.pages.map((_,i)=>`<div class="item"><button data-go="${i}">${i+1}. ${esc(title(i))}</button>${grid?`<svg viewBox="0 -8 182 265" data-go="${i}">${sheet(i)}</svg><div><button data-mv="${i},-1" aria-label="往前移">←</button><button data-mv="${i},1" aria-label="往後移">→</button><button data-dup="${i}">複製頁</button></div>`:''}</div>`).join('')+'</div>';
+ P.onclick=e=>{const t=e.target.closest('[data-x],[data-view],[data-go],[data-mv],[data-dup]');if(!t)return;const d=t.dataset;
+  if('x'in d)P.hidden=true;
+  else if('view'in d)panel(!grid);
+  else if(d.go){P.hidden=true;go(+d.go)}
+  else{if(d.mv){const[i,n]=d.mv.split(',').map(Number),j=i+n;if(!S.pages[j])return;snap();for(const a of[S.pages,S.heads])[a[i],a[j]]=[a[j],a[i]];if(S.p===i)S.p=j;else if(S.p===j)S.p=i}
+   else{const i=+d.dup;snap();for(const a of[S.pages,S.heads])a.splice(i+1,0,JSON.parse(JSON.stringify(a[i])));if(S.p>i)S.p++}
+   anchor=null;save();draw();panel(true)}}}
+$('toc').onclick=()=>panel(false);
+// LaTeX 符號面板
+const LIST='neq ≠ 不等於,leq ≤ 小於等於,geq ≥ 大於等於,approx ≈ 約等於,equiv ≡ 恆等,in ∈ 屬於,notin ∉ 不屬於,subset ⊂ 子集,subseteq ⊆ 子集,cup ∪ 聯集,cap ∩ 交集,setminus ∖ 差集,varnothing ∅ 空集,emptyset ∅ 空集,forall ∀ 任意,exists ∃ 存在,neg ¬ 非,land ∧ 且,lor ∨ 或,to → 箭頭映射,mapsto ↦ 映射,Rightarrow ⇒ 推得,iff ⟺ 若且唯若,times × 乘,cdot · 點乘,pm ± 正負,circ ∘ 合成,infty ∞ 無限大,partial ∂ 偏微分,nabla ∇ 梯度,sum ∑ 求和,prod ∏ 連乘,int ∫ 積分,alpha α 希臘,beta β 希臘,gamma γ 希臘,delta δ 希臘,Delta Δ 希臘,epsilon ϵ 希臘,varepsilon ε 希臘,theta θ 希臘,lambda λ 希臘,mu μ 希臘,pi π 希臘,rho ρ 希臘,sigma σ 希臘,phi ϕ 希臘,omega ω 希臘'.split(',').map(x=>x.split(' '));
+const REL={d:['delta','Delta','partial'],e:['epsilon','varepsilon','in','exists'],p:['pi','phi','prod'],s:['sigma','sum'],a:['alpha','forall'],l:['lambda'],m:['mu'],r:['rho'],t:['theta'],o:['omega','varnothing']};
+const item=([n,ch,k])=>({tx:'\\'+n,ch,tip:'\\'+n+' '+k,w:2});
+function find(q){q=q.trim().replace(/^\\/,'');
+ if(!q)return LIST.map(item);
+ if(/^[a-z]$/i.test(q)){const out=[];
+  for(const L of[q.toLowerCase(),q.toUpperCase()]){const low=L===q.toLowerCase(),w=low&&!/[mw]/.test(L)?1:2;
+   out.push({tx:L,ch:L,tip:'斜體',w});
+   for(const[f,tip]of[['mathrm','正體'],['mathbf','粗體'],['mathcal','花體'],['mathbb','黑板粗體'],['mathfrak','哥德體'],['mathsf','無襯線'],['mathtt','等寬'],['hat','帽子'],['bar','上橫線'],['vec','向量'],['tilde','波浪']]){
+    if(low&&(f==='mathcal'||f==='mathbb'))continue;const tx='\\'+f+'{'+L+'}';out.push({tx,ch:'$'+tx+'$',tip,w})}}
+  return out.concat(LIST.filter(x=>(REL[q.toLowerCase()]||[]).includes(x[0])).map(item))}
+ return LIST.filter(x=>x[0].toLowerCase().includes(q.toLowerCase())||x[2].includes(q)).map(item)}
+function put(o){snap();dropSel();const tail=takeTail(),q={p:S.p,r:cur.r,c:cur.c};fit(q,o.w,1);S.p=q.p;
+ page()[q.r+','+q.c]={ch:o.ch,tx:o.tx,c:S.color,w:o.w,f:1};cur={r:q.r,c:q.c+o.w};putTail(tail,0);if(cur.c>47)newline();save();draw()}
+const pal=document.createElement('div');pal.id='pal';pal.hidden=true;
+pal.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:4;max-height:38vh;overflow:auto;background:#22262b;border-top:1px solid #6b7682;padding:8px';
+pal.innerHTML='<div style="display:flex;gap:6px;max-width:760px;margin:auto"><input id="pq" placeholder="搜尋：字母 d、指令 neq、或中文" style="flex:1;min-width:0;background:#0c0c0c;color:#fff;border:1px solid #3d444c;border-radius:4px;padding:6px;font:16px system-ui"><button id="px">關閉</button></div><div id="pl" style="display:flex;flex-wrap:wrap;gap:4px;max-width:760px;margin:8px auto 0"></div>';
+document.body.append(pal);
+function listing(){const found=find($('pq').value);$('pl').textContent=found.length?'':'找不到符號';
+ for(const o of found){const b=document.createElement('button'),g=window.MathJax&&MathJax.tex2svg&&math(o.tx,false);b.title=o.tip;b.setAttribute('aria-label',o.tip+' '+o.tx);b.style.minWidth='44px';b.style.height='40px';
+  if(g){const v=g.vb.split(' ').map(Number);b.innerHTML=`<svg viewBox="${g.vb}" style="width:${v[2]*.018}px;height:${v[3]*.018}px;display:block;margin:auto" overflow="visible">${g.in}</svg>`}else b.textContent=o.ch;
+  b.onclick=()=>{put(o);focus()};$('pl').append(b)}}
+$('pq').oninput=listing;
+$('symb').onclick=()=>{pal.hidden=!pal.hidden;document.body.style.paddingBottom=pal.hidden?'':'40vh';if(!pal.hidden)listing()};
+$('px').onclick=()=>$('symb').click();
+// GitHub 同步：權杖只存在這台裝置，不寫進程式
+const GH='gridnote-gh';
+function conf(ask){let c={};try{c=JSON.parse(localStorage.getItem(GH))||{}}catch(e){}
+ if(ask||!c.repo||!c.token){const repo=prompt('私人倉庫（帳號/倉庫名）',c.repo||'idk1531/B5note-data');if(!repo)return null;
+  const token=prompt('貼上這台裝置要用的權杖（token）','');if(!token&&!c.token)return null;
+  c={repo:repo.trim(),token:(token||c.token).trim(),sha:repo.trim()===c.repo?c.sha:null};localStorage.setItem(GH,JSON.stringify(c))}
+ return c}
+const api=(c,path,opt={},accept='application/vnd.github+json')=>fetch('https://api.github.com/repos/'+c.repo+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+c.token,Accept:accept}});
+const fail=r=>{throw new Error(r.status===401?'權杖無效或過期':r.status===403?'權杖沒有寫入權限':r.status===404?'找不到倉庫，請檢查名稱和權杖授權':r.status===409?'雲端剛被改過，請再試一次':'GitHub 回應 '+r.status)};
+async function remote(c){const info=await api(c,'');if(!info.ok)fail(info);
+ if(!(await info.json()).private)throw new Error('這是公開倉庫，為了保護筆記已停止');
+ const r=await api(c,'/contents/notes.json');if(r.status===404)return null;if(!r.ok)fail(r);return(await r.json()).sha}
+const b64=t=>{const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+let busy=false;
+async function sync_(fn){if(busy)return;const c=conf();if(!c)return;busy=true;
+ try{const m=await fn(c);if(m){localStorage.setItem(GH,JSON.stringify(c));alert(m)}}catch(e){alert('同步失敗：'+(e instanceof TypeError?'沒有網路或無法連線':e.message))}busy=false}
+// 和 Git 用相同方式算雜湊，相同就不必上傳
+const blobSha=async t=>{const u=new TextEncoder().encode(t),h=new TextEncoder().encode('blob '+u.length+'\0'),a=new Uint8Array(h.length+u.length);a.set(h);a.set(u,h.length);
+ return[...new Uint8Array(await crypto.subtle.digest('SHA-1',a))].map(x=>x.toString(16).padStart(2,'0')).join('')};
+// 知識系統：目前開啟的那本放在 S，其他放在 LIB
+const LK='gridnote-lib',rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let LIB;try{LIB=JSON.parse(localStorage.getItem(LK))}catch(e){}
+LIB=LIB||{books:{main:{name:'我的筆記',u:0}}};S.book=LIB.books[S.book]?S.book:'main';
+const putLib=()=>localStorage.setItem(LK,JSON.stringify(LIB));
+const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+const sig=x=>{const t=canon([x.page,x.head.t,x.head.l||{}]);let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return(h>>>0).toString(36)+t.length};
+const blank=x=>!Object.keys(x.page).length&&!Object.keys(x.head.l||{}).length&&!x.head.t;
+function units(){sync();const seen=new Set;return S.pages.map((page,i)=>{const head=S.heads[i];if(!head.id)head.id='h'+sig({page,head});if(seen.has(head.id))head.id=rid();seen.add(head.id);return{id:head.id,page,head}})}
+// 三方合併：base 是上次同步時每頁的樣子
+function merge(L,R,base){const l=new Map(L.map(x=>[x.id,x])),r=new Map(R.map(x=>[x.id,x]));let out=[],clash=0;
+ for(const a of L){const b=r.get(a.id),o=base[a.id];
+  if(!b){if(o!==sig(a))out.push(a);continue}
+  if(sig(a)===sig(b))out.push(a);else if(sig(a)===o)out.push(b);else if(sig(b)===o)out.push(a);
+  else{clash++;out.push(a,{id:rid(),page:b.page,head:{...b.head,t:(b.head.t||'')+'（衝突副本）'}})}}
+ R.forEach((b,i)=>{if(l.has(b.id)||base[b.id]===sig(b))return;const at=i?out.findIndex(x=>x.id===R[i-1].id):-1;out.splice(i?(at<0?out.length:at+1):0,0,b)});
+ const full=out.filter(x=>!blank(x)||base[x.id]);return{out:full.length?full:out.slice(0,1),clash}}
+async function get(c,path){const r=await api(c,'/contents/'+path);if(r.status===404)return null;if(!r.ok)fail(r);const sha=(await r.json()).sha;
+ const raw=await api(c,'/contents/'+path,{},'application/vnd.github.raw+json');if(!raw.ok)fail(raw);return{sha,data:await raw.json()}}
+async function put(c,path,data,old){const body=JSON.stringify(data);if(old&&old.sha===await blobSha(body))return false;
+ const r=await api(c,'/contents/'+path,{method:'PUT',body:JSON.stringify({message:'同步 '+path,content:b64(body),sha:old?.sha})});if(!r.ok)fail(r);return true}
+async function priv(c){const r=await api(c,'');if(!r.ok)fail(r);if(!(await r.json()).private)throw new Error('這是公開倉庫，為了保護筆記已停止')}
+async function syncList(c){const old=await get(c,'library.json');
+ for(const[id,v]of Object.entries(old?.data.books||{})){if(!/^\w+$/.test(id))continue;const m=LIB.books[id];if(!m||v.u>m.u)LIB.books[id]={...m,name:String(v.name),u:v.u,del:v.del}}
+ const books={};for(const id of Object.keys(LIB.books).sort()){const{name,u,del}=LIB.books[id];books[id]={name,u,del}}
+ putLib();await put(c,'library.json',{books},old)}
+async function syncBook(c){const id=S.book,m=LIB.books[id],path='books/'+id+'.json';
+ let old=await get(c,path),R=old?.data.units;
+ if(!old&&id==='main'){const o=await get(c,'notes.json');if(o)R=o.data.pages.map((page,i)=>{const head={...(o.data.heads?.[i]||{t:'',d:today()})};head.id=head.id||'h'+sig({page,head});return{id:head.id,page,head}})}
+ const{out,clash}=merge(units(),R||[],m.base||{});
+ if(S.book!==id)return 0;
+ if(canon(out)!==canon(units())){snap();S.pages=out.map(x=>x.page);S.heads=out.map(x=>({...x.head,id:x.id}));S.p=Math.min(S.p,S.pages.length-1);anchor=null;save();draw()}
+ await put(c,path,{units:out},old);m.base=Object.fromEntries(out.map(x=>[x.id,sig(x)]));putLib();return clash}
+async function run(fn){const c=conf();if(!c||busy)return;busy=true;$('st').textContent='同步中…';
+ try{await priv(c);const msg=await fn(c);$('st').textContent=msg}
+ catch(e){$('st').textContent='未同步';alert('同步失敗：'+(e instanceof TypeError?'沒有網路或資料格式不對':e.message))}busy=false}
+$('syn').onclick=()=>run(async c=>{await syncList(c);const n=await syncBook(c);if(n)alert('有 '+n+' 頁兩邊都改過，已另存「衝突副本」');return '已同步 '+new Date().toTimeString().slice(0,5)});
+function openBook(id){if(id!==S.book){const m=LIB.books[S.book];m.data={pages:S.pages,heads:S.heads};const d=LIB.books[id].data||{pages:[{}],heads:[]};
+  delete LIB.books[id].data;S.book=id;S.pages=d.pages;S.heads=d.heads;S.p=0;hist.length=0;putLib();$('st').textContent=''}
+ anchor=null;cur={r:2,c:0};save();$('panel').hidden=true;draw()}
+function home(){const P=$('panel');P.hidden=false;P.className='grid';
+ P.innerHTML='<h2 style="text-align:center">知識系統</h2><div style="text-align:center"><button data-a="new">＋ 新增</button> <button data-a="list">同步清單</button></div><div class="items">'+
+ Object.entries(LIB.books).filter(([,m])=>!m.del).map(([id,m])=>`<div class="item"><button data-a="open" data-id="${id}" style="padding:20px 12px;font-size:18px">${esc(m.name)}<br><small>${(id===S.book?S.pages:m.data?.pages)?.length||'—'} 頁</small></button><div><button data-a="ren" data-id="${id}">改名</button><button data-a="rm" data-id="${id}">刪除</button></div></div>`).join('')+'</div>';
+ P.onclick=e=>{const t=e.target.closest('[data-a]');if(!t)return;const{a,id}=t.dataset;
+  if(a==='open')return openBook(id);
+  if(a==='list')return run(async c=>{await syncList(c);home();return '清單已更新'});
+  if(a==='new'){const name=prompt('知識系統名稱');if(!name)return;const n=rid();LIB.books[n]={name,u:Date.now()};putLib();return openBook(n)}
+  const m=LIB.books[id];
+  if(a==='ren'){const name=prompt('新的名稱',m.name);if(!name)return;m.name=name}
+  else{if(id===S.book||id==='main')return alert('目前開啟中或預設的知識系統不能刪除');if(!confirm('刪除「'+m.name+'」？'))return;m.del=true}
+  m.u=Date.now();putLib();home()}}
+$('home').onclick=home;putLib();home();
+$('cfg').onclick=()=>{if(conf(true))alert('設定已儲存在這台裝置')};
+$('imp').onclick=()=>{$('box').hidden=!$('box').hidden;$('msg').textContent='';draw()};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ try{const buf=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(_){t=new TextDecoder('big5').decode(buf)}$('src').value=t;$('msg').textContent='已讀入 '+f.name}
+ catch(_){$('msg').textContent='讀不到這個檔案，請改用貼上'}e.target.value=''};
+$('ok').onclick=()=>{const t=$('src').value;if(!t){$('msg').textContent='還沒有文字';return}
+ const done=restore(t);if(done==='bad')return;if(!done)type(t);$('src').value='';$('box').hidden=true;draw()};
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body></html>
