@@ -383,9 +383,13 @@ const b64=t=>{const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.lengt
 let busy=false;
 async function sync_(fn){if(busy)return;const c=conf();if(!c)return;busy=true;
  try{const m=await fn(c);if(m){localStorage.setItem(GH,JSON.stringify(c));alert(m)}}catch(e){alert('同步失敗：'+(e instanceof TypeError?'沒有網路或無法連線':e.message))}busy=false}
-$('up').onclick=()=>sync_(async c=>{const sha=await remote(c);
+// 和 Git 用相同方式算雜湊，相同就不必上傳
+const blobSha=async t=>{const u=new TextEncoder().encode(t),h=new TextEncoder().encode('blob '+u.length+'\0'),a=new Uint8Array(h.length+u.length);a.set(h);a.set(u,h.length);
+ return[...new Uint8Array(await crypto.subtle.digest('SHA-1',a))].map(x=>x.toString(16).padStart(2,'0')).join('')};
+$('up').onclick=()=>sync_(async c=>{const sha=await remote(c);sync();const body=JSON.stringify({gridnote:2,pages:S.pages,heads:S.heads});
+ if(sha&&sha===await blobSha(body)){c.sha=sha;return '內容和雲端相同，不用上傳'}
  if(sha&&sha!==c.sha&&!confirm('雲端的筆記和這台裝置上次同步的版本不同。\n確定要用這台的內容覆蓋雲端嗎？'))return;
- sync();const r=await api(c,'/contents/notes.json',{method:'PUT',body:JSON.stringify({message:'更新筆記',content:b64(JSON.stringify({gridnote:2,pages:S.pages,heads:S.heads})),sha:sha||undefined})});
+ const r=await api(c,'/contents/notes.json',{method:'PUT',body:JSON.stringify({message:'更新筆記',content:b64(body),sha:sha||undefined})});
  if(!r.ok)fail(r);c.sha=(await r.json()).content.sha;return '已上傳 '+S.pages.length+' 頁'});
 $('down').onclick=()=>sync_(async c=>{const sha=await remote(c);if(!sha)return '雲端還沒有筆記，請先上傳';
  const r=await api(c,'/contents/notes.json',{},'application/vnd.github.raw+json');if(!r.ok)fail(r);const d=await r.json();
