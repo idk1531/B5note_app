@@ -373,6 +373,6 @@ $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
  catch(_){$('msg').textContent='讀不到這個檔案，請改用貼上'}e.target.value=''};
 $('ok').onclick=()=>{const t=$('src').value;if(!t){$('msg').textContent='還沒有文字';return}
  const done=restore(t);if(done==='bad')return;if(!done)type(t);$('src').value='';$('box').hidden=true;draw()};
-</script>
+</script> 
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
 </body></html>
