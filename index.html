@@ -52,12 +52,13 @@ button:focus-visible,summary:focus-visible{outline:2px solid #4aa8ff;outline-off
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1b1e22"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="B5note">
 </head><body>
 <header>
+<button id="home">知識系統</button><button id="syn">同步</button><span id="st"></span>
 <span id="colors"></span>
 <button id="pen">塗色</button><button id="era" hidden>橡皮擦</button><button id="half">英數占半格</button><button id="sel" class="touch">拖曳選取</button><button id="paste" class="touch">貼上</button>
 <button id="symb">符號</button><button id="two">雙頁</button><button id="toc">目錄</button>
 <button id="undo">復原</button><button id="imp">匯入</button>
 <details><summary>匯出</summary><div><button id="shot">拷貝圖片</button><button id="data">拷貝頁面資料</button></div></details>
-<details><summary>更多</summary><div><button id="up">上傳到 GitHub</button><button id="down">從 GitHub 下載</button><button id="cfg">同步設定</button><button id="del">刪除本頁</button></div></details>
+<details><summary>更多</summary><div><button id="cfg">同步設定</button><button id="del">刪除本頁</button></div></details>
 <details><summary aria-label="使用說明">？</summary><div><p>點格子打字，方向鍵移動。拖曳選取後可改色、複製、剪下或刪除。選取文字後直接打字即可取代。打完 $公式$ 的第二個 $ 會轉成 LaTeX。內容只存在這台裝置的瀏覽器。存 PDF 請用瀏覽器的列印功能。按「塗色」後，點或沿著格線拖曳即可描線，橡皮擦用同樣方式擦掉；再按一次「塗色」回到打字。匯入鍵可貼上長文、LaTeX 或頁面資料。</p></div></details>
 </header>
 <div id="box" hidden style="width:min(92vw,740px);margin:0 auto 10px">
@@ -386,16 +387,58 @@ async function sync_(fn){if(busy)return;const c=conf();if(!c)return;busy=true;
 // 和 Git 用相同方式算雜湊，相同就不必上傳
 const blobSha=async t=>{const u=new TextEncoder().encode(t),h=new TextEncoder().encode('blob '+u.length+'\0'),a=new Uint8Array(h.length+u.length);a.set(h);a.set(u,h.length);
  return[...new Uint8Array(await crypto.subtle.digest('SHA-1',a))].map(x=>x.toString(16).padStart(2,'0')).join('')};
-$('up').onclick=()=>sync_(async c=>{const sha=await remote(c);sync();const body=JSON.stringify({gridnote:2,pages:S.pages,heads:S.heads});
- if(sha&&sha===await blobSha(body)){c.sha=sha;return '內容和雲端相同，不用上傳'}
- if(sha&&sha!==c.sha&&!confirm('雲端的筆記和這台裝置上次同步的版本不同。\n確定要用這台的內容覆蓋雲端嗎？'))return;
- const r=await api(c,'/contents/notes.json',{method:'PUT',body:JSON.stringify({message:'更新筆記',content:b64(body),sha:sha||undefined})});
- if(!r.ok)fail(r);c.sha=(await r.json()).content.sha;return '已上傳 '+S.pages.length+' 頁'});
-$('down').onclick=()=>sync_(async c=>{const sha=await remote(c);if(!sha)return '雲端還沒有筆記，請先上傳';
- const r=await api(c,'/contents/notes.json',{},'application/vnd.github.raw+json');if(!r.ok)fail(r);const d=await r.json();
- if(!Array.isArray(d.pages)||!d.pages.length)throw new Error('雲端檔案格式不對');
- if(!confirm('用雲端的 '+d.pages.length+' 頁取代這台裝置的筆記？'))return;
- snap();S.pages=d.pages;S.heads=d.heads||[];S.p=0;anchor=null;cur={r:2,c:0};c.sha=sha;save();draw();return '已下載'});
+// 知識系統：目前開啟的那本放在 S，其他放在 LIB
+const LK='gridnote-lib',rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let LIB;try{LIB=JSON.parse(localStorage.getItem(LK))}catch(e){}
+LIB=LIB||{books:{main:{name:'我的筆記',u:0}}};S.book=LIB.books[S.book]?S.book:'main';
+const putLib=()=>localStorage.setItem(LK,JSON.stringify(LIB));
+const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+const sig=x=>{const t=canon([x.page,x.head.t,x.head.l||{}]);let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return(h>>>0).toString(36)+t.length};
+const blank=x=>!Object.keys(x.page).length&&!Object.keys(x.head.l||{}).length&&!x.head.t;
+function units(){sync();const seen=new Set;return S.pages.map((page,i)=>{const head=S.heads[i];if(!head.id)head.id='h'+sig({page,head});if(seen.has(head.id))head.id=rid();seen.add(head.id);return{id:head.id,page,head}})}
+// 三方合併：base 是上次同步時每頁的樣子
+function merge(L,R,base){const l=new Map(L.map(x=>[x.id,x])),r=new Map(R.map(x=>[x.id,x]));let out=[],clash=0;
+ for(const a of L){const b=r.get(a.id),o=base[a.id];
+  if(!b){if(o!==sig(a))out.push(a);continue}
+  if(sig(a)===sig(b))out.push(a);else if(sig(a)===o)out.push(b);else if(sig(b)===o)out.push(a);
+  else{clash++;out.push(a,{id:rid(),page:b.page,head:{...b.head,t:(b.head.t||'')+'（衝突副本）'}})}}
+ R.forEach((b,i)=>{if(l.has(b.id)||base[b.id]===sig(b))return;const at=i?out.findIndex(x=>x.id===R[i-1].id):-1;out.splice(i?(at<0?out.length:at+1):0,0,b)});
+ const full=out.filter(x=>!blank(x)||base[x.id]);return{out:full.length?full:out.slice(0,1),clash}}
+async function get(c,path){const r=await api(c,'/contents/'+path);if(r.status===404)return null;if(!r.ok)fail(r);const sha=(await r.json()).sha;
+ const raw=await api(c,'/contents/'+path,{},'application/vnd.github.raw+json');if(!raw.ok)fail(raw);return{sha,data:await raw.json()}}
+async function put(c,path,data,old){const body=JSON.stringify(data);if(old&&old.sha===await blobSha(body))return false;
+ const r=await api(c,'/contents/'+path,{method:'PUT',body:JSON.stringify({message:'同步 '+path,content:b64(body),sha:old?.sha})});if(!r.ok)fail(r);return true}
+async function priv(c){const r=await api(c,'');if(!r.ok)fail(r);if(!(await r.json()).private)throw new Error('這是公開倉庫，為了保護筆記已停止')}
+async function syncList(c){const old=await get(c,'library.json');
+ for(const[id,v]of Object.entries(old?.data.books||{})){if(!/^\w+$/.test(id))continue;const m=LIB.books[id];if(!m||v.u>m.u)LIB.books[id]={...m,name:String(v.name),u:v.u,del:v.del}}
+ const books={};for(const id of Object.keys(LIB.books).sort()){const{name,u,del}=LIB.books[id];books[id]={name,u,del}}
+ putLib();await put(c,'library.json',{books},old)}
+async function syncBook(c){const id=S.book,m=LIB.books[id],path='books/'+id+'.json';
+ let old=await get(c,path),R=old?.data.units;
+ if(!old&&id==='main'){const o=await get(c,'notes.json');if(o)R=o.data.pages.map((page,i)=>{const head={...(o.data.heads?.[i]||{t:'',d:today()})};head.id=head.id||'h'+sig({page,head});return{id:head.id,page,head}})}
+ const{out,clash}=merge(units(),R||[],m.base||{});
+ if(S.book!==id)return 0;
+ if(canon(out)!==canon(units())){snap();S.pages=out.map(x=>x.page);S.heads=out.map(x=>({...x.head,id:x.id}));S.p=Math.min(S.p,S.pages.length-1);anchor=null;save();draw()}
+ await put(c,path,{units:out},old);m.base=Object.fromEntries(out.map(x=>[x.id,sig(x)]));putLib();return clash}
+async function run(fn){const c=conf();if(!c||busy)return;busy=true;$('st').textContent='同步中…';
+ try{await priv(c);const msg=await fn(c);$('st').textContent=msg}
+ catch(e){$('st').textContent='未同步';alert('同步失敗：'+(e instanceof TypeError?'沒有網路或資料格式不對':e.message))}busy=false}
+$('syn').onclick=()=>run(async c=>{await syncList(c);const n=await syncBook(c);if(n)alert('有 '+n+' 頁兩邊都改過，已另存「衝突副本」');return '已同步 '+new Date().toTimeString().slice(0,5)});
+function openBook(id){if(id!==S.book){const m=LIB.books[S.book];m.data={pages:S.pages,heads:S.heads};const d=LIB.books[id].data||{pages:[{}],heads:[]};
+  delete LIB.books[id].data;S.book=id;S.pages=d.pages;S.heads=d.heads;S.p=0;hist.length=0;putLib();$('st').textContent=''}
+ anchor=null;cur={r:2,c:0};save();$('panel').hidden=true;draw()}
+function home(){const P=$('panel');P.hidden=false;P.className='grid';
+ P.innerHTML='<h2 style="text-align:center">知識系統</h2><div style="text-align:center"><button data-a="new">＋ 新增</button> <button data-a="list">同步清單</button></div><div class="items">'+
+ Object.entries(LIB.books).filter(([,m])=>!m.del).map(([id,m])=>`<div class="item"><button data-a="open" data-id="${id}" style="padding:20px 12px;font-size:18px">${esc(m.name)}<br><small>${(id===S.book?S.pages:m.data?.pages)?.length||'—'} 頁</small></button><div><button data-a="ren" data-id="${id}">改名</button><button data-a="rm" data-id="${id}">刪除</button></div></div>`).join('')+'</div>';
+ P.onclick=e=>{const t=e.target.closest('[data-a]');if(!t)return;const{a,id}=t.dataset;
+  if(a==='open')return openBook(id);
+  if(a==='list')return run(async c=>{await syncList(c);home();return '清單已更新'});
+  if(a==='new'){const name=prompt('知識系統名稱');if(!name)return;const n=rid();LIB.books[n]={name,u:Date.now()};putLib();return openBook(n)}
+  const m=LIB.books[id];
+  if(a==='ren'){const name=prompt('新的名稱',m.name);if(!name)return;m.name=name}
+  else{if(id===S.book||id==='main')return alert('目前開啟中或預設的知識系統不能刪除');if(!confirm('刪除「'+m.name+'」？'))return;m.del=true}
+  m.u=Date.now();putLib();home()}}
+$('home').onclick=home;putLib();home();
 $('cfg').onclick=()=>{if(conf(true))alert('設定已儲存在這台裝置')};
 $('imp').onclick=()=>{$('box').hidden=!$('box').hidden;$('msg').textContent='';draw()};
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
